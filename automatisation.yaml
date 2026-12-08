@@ -1,0 +1,27 @@
+- id: 'series_nouvel_episode'
+  alias: Séries - nouvel épisode du jour
+  description: Prévient les deux téléphones à 18h quand une série suivie sur Trakt sort un épisode
+  triggers:
+  - trigger: time
+    at: '18:00:00'
+  actions:
+  - variables:
+      sorties: >-
+        {% set ns = namespace(l=[]) %}
+        {% for e in state_attr('sensor.trakt_upcoming_shows','data') or [] %}
+          {% if e.airdate is defined and (e.airdate | as_datetime | as_local).date() == now().date() %}
+            {% set ns.l = ns.l + [e.title ~ ' ' ~ e.get('number','')] %}
+          {% endif %}
+        {% endfor %}
+        {{ ns.l | join(', ') }}
+  - condition: template
+    value_template: "{{ sorties | length > 0 }}"
+  - action: notify.mobile_app_telephone_1
+    data:
+      title: 📺 Nouvel épisode
+      message: "{{ sorties }}"
+  - action: notify.mobile_app_telephone_2
+    data:
+      title: 📺 Nouvel épisode
+      message: "{{ sorties }}"
+  mode: single
